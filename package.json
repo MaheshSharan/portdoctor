@@ -1,0 +1,38 @@
+{
+  "name": "portdoctor",
+  "version": "1.0.0",
+  "description": "A smart CLI tool that detects and kills processes using specific ports (cross-platform)",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "portdoctor": "./bin/portdoctor.js"
+  },
+  "keywords": [
+    "port",
+    "kill",
+    "process",
+    "cli",
+    "cross-platform",
+    "developer-tools"
+  ],
+  "author": "Mahesh Sharan",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MaheshSharan/portdoctor.git"
+  },
+  "homepage": "https://github.com/MaheshSharan/portdoctor#readme",
+  "bugs": {
+    "url": "https://github.com/MaheshSharan/portdoctor/issues"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "commander": "^12.1.0",
+    "execa": "^8.0.1",
+    "inquirer": "^10.0.0",
+    "ora": "^8.0.0"
+  }
+}
