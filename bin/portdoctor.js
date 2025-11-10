@@ -13,8 +13,8 @@ const program = new Command();
 
 program
   .name("portdoctor")
-  .description("Diagnose and kill processes blocking your ports.")
-  .version("2.0.0");
+  .description("Powerful CLI tool for port and process management with advanced task manager capabilities.")
+  .version("3.0.0");
 
 // Main command - kill single port, multiple ports, or port range
 program
@@ -151,6 +151,163 @@ program
   .action(async (options) => {
     try {
       await killDevPorts(options);
+    } catch (error) {
+      console.error("An unexpected error occurred:", error.message);
+      process.exit(1);
+    }
+  });
+
+// ============================================================================
+// PROCESS MANAGEMENT COMMANDS
+// ============================================================================
+
+// Process list command - show all processes with resources
+program
+  .command("ps-list")
+  .alias("ps")
+  .description("List all processes with resource usage")
+  .option("--user", "Show only user processes (exclude system)")
+  .option("--sort <type>", "Sort by: cpu, memory, gpu, name, pid (default: cpu)")
+  .option("--top <n>", "Show only top N processes", parseInt)
+  .option("--filter <pattern>", "Filter by process name pattern")
+  .action(async (options) => {
+    try {
+      const { listProcesses } = await import("../src/process/process-list.js");
+      await listProcesses(options);
+    } catch (error) {
+      console.error("An unexpected error occurred:", error.message);
+      process.exit(1);
+    }
+  });
+
+// Process info command - show detailed process information
+program
+  .command("ps-info <pid>")
+  .description("Show detailed information about a specific process")
+  .action(async (pid) => {
+    try {
+      const { showProcessInfo } = await import("../src/process/process-info.js");
+      await showProcessInfo(pid);
+    } catch (error) {
+      console.error("An unexpected error occurred:", error.message);
+      process.exit(1);
+    }
+  });
+
+// Process kill command - kill a specific process
+program
+  .command("ps-kill <pid>")
+  .description("Kill a specific process by PID")
+  .option("-f, --force", "Skip confirmation (still checks safety)")
+  .action(async (pid, options) => {
+    try {
+      const { killProcessSafe } = await import("../src/process/process-killer.js");
+      const chalk = (await import("chalk")).default;
+      
+      const result = await killProcessSafe(pid, options.force);
+      
+      if (result.success) {
+        console.log(chalk.green(`Successfully killed process ${pid}`));
+      } else {
+        console.log(chalk.red(`Failed to kill process ${pid}: ${result.reason}`));
+        process.exit(1);
+      }
+    } catch (error) {
+      console.error("An unexpected error occurred:", error.message);
+      process.exit(1);
+    }
+  });
+
+// Process kill high-usage command
+program
+  .command("ps-kill-high")
+  .description("Kill processes using high CPU or memory")
+  .option("--cpu <threshold>", "CPU threshold percentage (default: 50)", parseFloat)
+  .option("--memory <threshold>", "Memory threshold in MB (default: 1024)", parseFloat)
+  .option("--exclude <pattern>", "Exclude processes matching pattern (supports wildcards)")
+  .option("-f, --force", "Skip confirmation")
+  .action(async (options) => {
+    try {
+      const { killHighUsageProcesses, displayKillSummary } = await import("../src/process/process-killer.js");
+      
+      const results = await killHighUsageProcesses({
+        cpuThreshold: options.cpu,
+        memoryThreshold: options.memory,
+        exclude: options.exclude,
+        force: options.force
+      });
+      
+      displayKillSummary(results);
+    } catch (error) {
+      console.error("An unexpected error occurred:", error.message);
+      process.exit(1);
+    }
+  });
+
+// Process kill by name command
+program
+  .command("ps-kill-name <pattern>")
+  .description("Kill processes matching a name pattern (supports wildcards)")
+  .option("--exclude <pattern>", "Exclude processes matching pattern (supports wildcards)")
+  .option("-f, --force", "Skip confirmation")
+  .action(async (pattern, options) => {
+    try {
+      const { killProcessByName, displayKillSummary } = await import("../src/process/process-killer.js");
+      
+      const results = await killProcessByName(pattern, options.force, options.exclude);
+      displayKillSummary(results);
+    } catch (error) {
+      console.error("An unexpected error occurred:", error.message);
+      process.exit(1);
+    }
+  });
+
+// Process monitor command - real-time monitoring
+program
+  .command("ps-monitor")
+  .alias("monitor")
+  .description("Monitor processes in real-time")
+  .option("--interval <ms>", "Refresh interval in milliseconds (default: 2000)", parseInt)
+  .option("--top <n>", "Number of top processes to show (default: 10)", parseInt)
+  .action(async (options) => {
+    try {
+      const { monitorProcesses } = await import("../src/process/process-monitor.js");
+      await monitorProcesses(options);
+    } catch (error) {
+      console.error("An unexpected error occurred:", error.message);
+      process.exit(1);
+    }
+  });
+
+// Process tree command - show process hierarchy
+program
+  .command("ps-tree")
+  .alias("tree")
+  .description("Show process tree hierarchy")
+  .option("--user", "Show only user processes")
+  .option("--pid <pid>", "Highlight specific process")
+  .action(async (options) => {
+    try {
+      const { showProcessTree } = await import("../src/process/process-tree.js");
+      await showProcessTree(options);
+    } catch (error) {
+      console.error("An unexpected error occurred:", error.message);
+      process.exit(1);
+    }
+  });
+
+// Process export command - export process information
+program
+  .command("ps-export")
+  .description("Export process information to a file")
+  .option("--json", "Export as JSON")
+  .option("--csv", "Export as CSV")
+  .option("--output <filename>", "Output filename")
+  .option("--user", "Export only user processes")
+  .action(async (options) => {
+    try {
+      const { exportProcesses } = await import("../src/process/process-export.js");
+      await exportProcesses(options);
     } catch (error) {
       console.error("An unexpected error occurred:", error.message);
       process.exit(1);
